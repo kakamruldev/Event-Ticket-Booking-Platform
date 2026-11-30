@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { userService } from "./user.service";
-import sendResponse from "../utils/sendResponse";
+import sendResponse from "../../utils/sendResponse";
 
 const CreateUser = async (req: Request, res: Response) => {
   try {
@@ -12,11 +12,19 @@ const CreateUser = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error: any) {
-    sendResponse(res, {
-      statusCode: 500,
+    if (error.message === "email already registered!") {
+      return sendResponse(res, {
+        statusCode: 409,
+        success: false,
+        message: "email already registered!",
+        error: error.message,
+      });
+    }
+    return sendResponse(res, {
+      statusCode: 400,
       success: false,
-      message: error?.message,
-      error: error,
+      message: "validation failure",
+      error: error.message,
     });
   }
 };
