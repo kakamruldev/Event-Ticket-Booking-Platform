@@ -1,16 +1,19 @@
 import { Request, Response } from "express";
 import { userService } from "./user.service";
+import sendResponse from "../utils/sendResponse";
 
 const CreateUser = async (req: Request, res: Response) => {
   try {
     const result = await userService.createUserIntoDB(req.body);
-    res.status(201).json({
+    sendResponse(res, {
+      statusCode: 201,
       success: true,
-      message: "user created successfully!",
+      message: "User registered successfully",
       data: result,
     });
   } catch (error: any) {
-    res.status(500).json({
+    sendResponse(res, {
+      statusCode: 500,
       success: false,
       message: error?.message,
       error: error,
