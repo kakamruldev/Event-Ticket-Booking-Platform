@@ -12,5 +12,5 @@ app.get("/", (req: Request, res: Response) => {
   console.log("get successfully!");
 });
 
-app.use("/api/v1/users",userRoute)
+app.use("/api/v1/auth",userRoute)
 export default app;
