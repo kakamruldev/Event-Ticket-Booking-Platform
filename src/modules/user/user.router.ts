@@ -1,7 +1,13 @@
-import { Router } from "express";
+import { NextFunction, Request, Response, Router } from "express";
 import { userController } from "./user.controller";
 
 const router = Router();
+
+
+const auth = (req:Request,res:Response,next:NextFunction)=>{
+    console.log("this is")
+    next()
+}
 
 // =====================
 // POST
