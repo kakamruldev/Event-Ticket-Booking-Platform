@@ -34,5 +34,12 @@ const createUserIntoDB = async (payload: IUser) => {
   );
   return result.rows[0];
 };
+const getAllUsersFromDB = async (payload: any) => {
+  const result = pool.query(`
+    SELECT * 
+    FROM users
+    `);
+  return (await result).rows;
+};
 
-export const userService = { createUserIntoDB };
+export const userService = { createUserIntoDB, getAllUsersFromDB };
