@@ -1,6 +1,5 @@
 import express, { Application, Request, Response } from "express";
 import { userRoute } from "./modules/user/user.router";
-import { json } from "node:stream/consumers";
 import { authRoute } from "./modules/auth/auth.route";
 import { eventRouter } from "./modules/event/event.router";
 

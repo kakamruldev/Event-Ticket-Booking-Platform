@@ -1,6 +1,5 @@
-export type Role = "admin" | "agent" | "user";
+export type Role = "attendee" | "organizer";
 export const USER_ROLE = {
-  admin: "admin",
-  user: "user",
-  agent: "agent",
+  attendee: "attendee",
+  organizer: "organizer",
 } as const;
