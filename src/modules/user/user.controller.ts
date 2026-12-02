@@ -28,7 +28,20 @@ const CreateUser = async (req: Request, res: Response) => {
     });
   }
 };
+const getAllUsers = async(req: Request, res: Response)=>{
+  try {
+    const result = await userService.getAllUsersFromDB(req.body);
+    sendResponse(res, {
+      statusCode: 200,
+      success: true,
+      message: "All user Info",
+      data: result,
+    });
+  } catch (error) {
+    
+  }
+}
 
 export const userController = {
-  CreateUser,
+  CreateUser,getAllUsers
 };
