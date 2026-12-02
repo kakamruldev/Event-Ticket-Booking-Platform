@@ -44,6 +44,7 @@ const auth = (...roles: Role[]) => {
           message: "Unauthorized access!",
         });
       }
+      req.user = decode
 
       next();
     } catch (error) {
