@@ -4,7 +4,7 @@ import sendResponse from "../../utils/sendResponse";
 import { pool } from "../../db";
 
 const createEvent = async (req: Request, res: Response) => {
-  const result = await eventService.createEventIntoDB(req.body);
+  const result = await eventService.createEventIntoDB(req.body,req.user!.id);
   sendResponse(res, {
     statusCode: 201,
     success: true,

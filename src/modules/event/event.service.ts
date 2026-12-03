@@ -2,7 +2,7 @@ import { pool } from "../../db";
 import { IEvent, IUpdateEvents } from "./event.interface";
 import { JwtPayload } from "jsonwebtoken";
 
-const createEventIntoDB = async (payload: IEvent) => {
+const createEventIntoDB = async (payload: IEvent,organizerId: number) => {
   const {
     title,
     description,
@@ -11,17 +11,9 @@ const createEventIntoDB = async (payload: IEvent) => {
     location,
     total_seats,
     price,
-    organizer_id,
   } = payload;
 
-  const organizerId = await pool.query(
-    `
-        SELECT *
-        FROM events WHERE organizer_id= $1
-        `,
-    [organizer_id],
-  );
-  console.log(organizerId);
+ 
 
   if (
     !title ||
@@ -68,7 +60,7 @@ const createEventIntoDB = async (payload: IEvent) => {
       total_seats,
       total_seats,
       price,
-      organizer_id,
+      organizerId
     ],
   );
 

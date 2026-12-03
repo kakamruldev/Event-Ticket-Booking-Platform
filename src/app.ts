@@ -15,6 +15,7 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 app.use("/api/v1/auth", userRoute);
+app.use("/api/v1/auth", authRoute);
 app.use("/api/v1/events", eventRouter);
 app.use("/api/v1/bookings",bookingRouter)
 

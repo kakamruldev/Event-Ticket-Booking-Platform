@@ -6,7 +6,6 @@ export interface IEvent {
   location: string;
   total_seats: number;
   price: number;
-  organizer_id?: number | null;
 }
 
 export interface IUpdateEvents {
