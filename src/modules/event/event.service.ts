@@ -1,6 +1,8 @@
 import { pool } from "../../db";
 import { IEvent, IUpdateEvents } from "./event.interface";
-import { JwtPayload } from "jsonwebtoken";
+
+const eventError = (message: string, statusCode: number) =>
+  Object.assign(new Error(message), { statusCode });
 
 const createEventIntoDB = async (payload: IEvent,organizerId: number) => {
   const {
@@ -24,15 +26,15 @@ const createEventIntoDB = async (payload: IEvent,organizerId: number) => {
     total_seats == null ||
     price == null
   ) {
-    throw new Error("All event fields are required!");
+    throw eventError("All event fields are required!", 400);
   }
 
   if (!Number.isInteger(total_seats) || total_seats <= 0) {
-    throw new Error("Total seats must be a positive integer!");
+    throw eventError("Total seats must be a positive integer!", 400);
   }
 
   if (price < 0) {
-    throw new Error("Price cannot be negative!");
+    throw eventError("Price cannot be negative!", 400);
   }
 
   const result = await pool.query(
@@ -76,7 +78,7 @@ const getAllEventIntoDB = async (payload: any) => {
 };
 const getSingleEventIntoDB = async (id: string) => {
   if (!/^[1-9]\d*$/.test(id)) {
-    throw new Error("invalid id");
+    throw eventError("invalid id", 400);
   }
   const result = await pool.query(
     `
@@ -87,12 +89,13 @@ const getSingleEventIntoDB = async (id: string) => {
   );
 
   if (!result.rows[0]) {
-    throw new Error("event not found");
+    throw eventError("event not found", 404);
   }
 
   return result;
 };
 const updateEventIntoDB = async (payload: IUpdateEvents, id: string) => {
+  if (!/^[1-9]\d*$/.test(id)) throw eventError("invalid id", 400);
   const { title, description, category, date, location, total_seats, price } =
     payload;
   const result = await pool.query(
@@ -110,9 +113,11 @@ const updateEventIntoDB = async (payload: IUpdateEvents, id: string) => {
       `,
     [title, description, category, date, location, total_seats, price, id],
   );
+  if (!result.rows[0]) throw eventError("event not found", 404);
   return result;
 };
 const deleteEventFromDB = async (id: string) => {
+  if (!/^[1-9]\d*$/.test(id)) throw eventError("invalid id", 400);
   const result = await pool.query(
     `
   DELETE FROM events 
@@ -121,6 +126,7 @@ const deleteEventFromDB = async (id: string) => {
   `,
     [id],
   );
+  if (!result.rows[0]) throw eventError("event not found", 404);
   return result;
 };
 export const eventService = {

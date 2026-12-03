@@ -18,7 +18,7 @@ const bookEventTickets = async (req: Request, res: Response) => {
   } catch (error: any) {
     sendResponse(res, {
       success: false,
-      statusCode: 400,
+      statusCode: error.statusCode || 500,
       message: error.message,
     });
   }
