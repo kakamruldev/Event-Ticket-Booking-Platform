@@ -11,7 +11,7 @@ const auth = (...roles: Role[]) => {
     try {
       const token = req.headers.authorization;
       if (!token) {
-      return  sendResponse(res, {
+        return sendResponse(res, {
           statusCode: 401,
           success: false,
           message: "unauthorized access!",
@@ -19,7 +19,7 @@ const auth = (...roles: Role[]) => {
       }
       const decode = jwt.verify(
         token as string,
-        config.ACCESS_TOKEN_SECRECT_KEY,
+        config.JWT_SECRET,
       ) as JwtPayload;
       const result = await pool.query(
         `
@@ -28,20 +28,20 @@ const auth = (...roles: Role[]) => {
     `,
         [decode.email],
       );
-      console.log(result.rows[0]);
+      //console.log(result.rows[0]);
 
       if (result.rowCount === 0) {
-      return  sendResponse(res, {
+        return sendResponse(res, {
           statusCode: 404,
           success: false,
           message: "user not found!",
         });
       }
       const authenticationUser = result.rows[0];
-      console.log("user role:", authenticationUser.role);
+      //console.log("user role:", authenticationUser.role);
 
-      if (roles.length>0 && !roles.includes(authenticationUser.role)) {
-       return sendResponse(res, {
+      if (roles.length > 0 && !roles.includes(authenticationUser.role)) {
+        return sendResponse(res, {
           statusCode: 403,
           success: false,
           message: "Forbidden! Only organizers can create events.",

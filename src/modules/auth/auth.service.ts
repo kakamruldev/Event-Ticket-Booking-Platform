@@ -31,12 +31,12 @@ const loginUserDB = async (payload: any) => {
     email: user.email,
     role: user.role,
   };
-  const accessToken = jwt.sign(jwtPayload, config.ACCESS_TOKEN_SECRECT_KEY, {
+  const accessToken = jwt.sign(jwtPayload, config.JWT_SECRET, {
     expiresIn: "7d",
   });
-  
-  delete user.password
-  return { accessToken, user};
+
+  delete user.password;
+  return { accessToken, user };
 };
 
 export const authService = {
