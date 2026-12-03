@@ -12,11 +12,11 @@ const loginUser = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (error:any) {
+    const statusCode = error.statusCode || 400;
     sendResponse(res, {
-      statusCode: 400 ,
-      success: true,
-      message: "validation failure",
-      data: error.message,
+      statusCode,
+      success: false,
+      message: error.message || "Validation Error",
     });
   }
 };

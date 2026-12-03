@@ -1,16 +1,23 @@
 import { Request, Response } from "express";
 import { eventService } from "./event.service";
 import sendResponse from "../../utils/sendResponse";
-import { pool } from "../../db";
 
 const createEvent = async (req: Request, res: Response) => {
-  const result = await eventService.createEventIntoDB(req.body,req.user!.id);
-  sendResponse(res, {
-    statusCode: 201,
-    success: true,
-    message: "Event created successfully",
-    data: result,
-  });
+  try {
+    const result = await eventService.createEventIntoDB(req.body, req.user!.id);
+    sendResponse(res, {
+      statusCode: 201,
+      success: true,
+      message: "Event created successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    sendResponse(res, {
+      statusCode: error.statusCode ?? 500,
+      success: false,
+      message: error.statusCode === 400 ? error.message : "Internal server error",
+    });
+  }
 };
 
 const getAllEvents = async (req: Request, res: Response) => {
@@ -43,22 +50,12 @@ const getSingleEventById = async (req: Request, res: Response) => {
       data: result.rows,
     });
   } catch (error: any) {
-    if (error.message === "invalid id") {
-      sendResponse(res, {
-        success: false,
-        statusCode: 400,
-        message: "invalid id",
-        error: error?.message,
-      });
-    }
-    if (error.message === "event not found") {
-      sendResponse(res, {
-        success: false,
-        statusCode: 404,
-        message: "event not found",
-        error: error?.message,
-      });
-    }
+    const statusCode = error.statusCode ?? 500;
+    return sendResponse(res, {
+      success: false,
+      statusCode,
+      message: statusCode === 500 ? "Internal server error" : error.message,
+    });
   }
 };
 const updateEvent = async (req: Request, res: Response) => {
@@ -71,40 +68,40 @@ const updateEvent = async (req: Request, res: Response) => {
       message: "Event updated successfully",
       data: result,
     });
-  } catch (error) {
+  } catch (error: any) {
+    const statusCode = error.statusCode ?? 500;
     sendResponse(res, {
       success: false,
-      statusCode: 404,
-      message: "validation failure",
-      error: error,
+      statusCode,
+      message: statusCode === 500 ? "Internal server error" : error.message,
     });
   }
 };
 
-const deleteEvent = async(req:Request,res:Response)=>{
+const deleteEvent = async (req: Request, res: Response) => {
   try {
-    const {id}= req.params
-    await eventService.deleteEventFromDB(id as  string)
+    const { id } = req.params;
+    await eventService.deleteEventFromDB(id as string);
     sendResponse(res, {
       success: true,
       statusCode: 200,
       message: "Event deleted successfully",
-      data: null
+      data: null,
     });
-  } catch (error) {
+  } catch (error: any) {
+    const statusCode = error.statusCode ?? 500;
     sendResponse(res, {
       success: false,
-      statusCode: 404,
-      message: "event not found",
-      error: error,
+      statusCode,
+      message: statusCode === 500 ? "Internal server error" : error.message,
     });
   }
-}
+};
 
 export const EventController = {
   createEvent,
   getAllEvents,
   getSingleEventById,
   updateEvent,
-  deleteEvent
+  deleteEvent,
 };
