@@ -7,7 +7,7 @@ The project is built with TypeScript, Express 5, and PostgreSQL. It uses Postgre
 ## Project Links
 
 - **Repository:** [Event-Ticket-Booking-Platform](https://github.com/kakamruldev/Event-Ticket-Booking-Platform)
-- **Live deployment:** [EventHive API](https://eventhive-git-main-kakamruldev.vercel.app/)
+- **Live deployment:** [EventHive API](https://event-ticket-booking-platform-szzj.vercel.app/)
 - **Live deployment:** [video 01](https://drive.google.com/file/d/1lO4mY5FlmoTLvH8fRfYJra5aiaIM7UTc/view?usp=drive_link) & [video 02](https://drive.google.com/file/d/1nJ77aLhZUzoR6-_1_1rY9viTsNcAI5Bw/view?usp=drive_link)
 ## Features
 
