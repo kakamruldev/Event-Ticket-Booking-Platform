@@ -4,13 +4,14 @@ import jwt, { JwtPayload } from "jsonwebtoken";
 import config from "../config";
 import { pool } from "../db";
 import { Role } from "../types";
+import user from "./express";
 
 const auth = (...roles: Role[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
       const token = req.headers.authorization;
       if (!token) {
-        sendResponse(res, {
+      return  sendResponse(res, {
           statusCode: 401,
           success: false,
           message: "unauthorized access!",
@@ -20,30 +21,33 @@ const auth = (...roles: Role[]) => {
         token as string,
         config.ACCESS_TOKEN_SECRECT_KEY,
       ) as JwtPayload;
-      const user = await pool.query(
+      const result = await pool.query(
         `
     SELECT * FROM users 
     WHERE email=$1
     `,
         [decode.email],
       );
-      console.log(user.rows[0]);
+      console.log(result.rows[0]);
 
-      if (user.rowCount === 0) {
-        sendResponse(res, {
+      if (result.rowCount === 0) {
+      return  sendResponse(res, {
           statusCode: 404,
           success: false,
           message: "user not found!",
         });
       }
+      const authenticationUser = result.rows[0];
+      console.log("user role:", authenticationUser.role);
 
-      if (roles.length && !roles.includes(user.rows[0].role)) {
-        sendResponse(res, {
-          statusCode: 401,
+      if (roles.length>0 && !roles.includes(authenticationUser.role)) {
+       return sendResponse(res, {
+          statusCode: 403,
           success: false,
-          message: "Unauthorized access!",
+          message: "Forbidden! Only organizers can create events.",
         });
       }
+      req.user = authenticationUser;
 
       next();
     } catch (error) {
