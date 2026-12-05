@@ -21,6 +21,7 @@ const auth = (...roles: Role[]) => {
         token as string,
         config.JWT_SECRET,
       ) as JwtPayload;
+      console.log(decode)
       const result = await pool.query(
         `
     SELECT * FROM users 
