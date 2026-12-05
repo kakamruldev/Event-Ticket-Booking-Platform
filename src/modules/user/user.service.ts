@@ -19,6 +19,8 @@ const createUserIntoDB = async (payload: IUser) => {
     `,
     [email],
   );
+  // console.log(existing_User.rows)
+  // console.log(existing_User.rows[0].role)
   if (existing_User.rows.length > 0) {
     throw new Error("email already registered!");
   }
