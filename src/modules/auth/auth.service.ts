@@ -24,11 +24,11 @@ const loginUserDB = async (payload: IAuth) => {
   const user = result.rows[0];
   // console.log(user.password);
   if (!user) {
-    throw new AppError("Invalid email", 401);
+    throw new AppError("invalid email or password", 401);
   }
   const isPasswordMatch = await bycrypt.compare(password, user.password);
   if (!isPasswordMatch) {
-    throw new AppError("Invalid  password", 401);
+    throw new AppError("invalid email or password", 401);
   }
   // ============ GENERATE TOKEN ===========
 
