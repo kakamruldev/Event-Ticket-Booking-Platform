@@ -4,18 +4,9 @@ import { IEvent, IUpdateEvents } from "./event.interface";
 const eventError = (message: string, statusCode: number) =>
   Object.assign(new Error(message), { statusCode });
 
-const createEventIntoDB = async (payload: IEvent,organizerId: number) => {
-  const {
-    title,
-    description,
-    category,
-    date,
-    location,
-    total_seats,
-    price,
-  } = payload;
-
- 
+const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
 
   if (
     !title ||
@@ -62,73 +53,230 @@ const createEventIntoDB = async (payload: IEvent,organizerId: number) => {
       total_seats,
       total_seats,
       price,
-      organizerId
+      organizerId,
     ],
   );
 
   return result.rows[0];
 };
 
-const getAllEventIntoDB = async (payload: any) => {
-  const result = await pool.query(`
-      SELECT * FROM events
-      `);
-  // console.log(result.rows[0])
+
+const getAllEventIntoDB = async (payload: { search?: string }) => {
+  const { search } = payload;
+
+  let query = `
+    SELECT *
+    FROM events
+  `;
+
+  const values: string[] = [];
+
+  // Optional search
+  if (search && search.trim()) {
+    query += `
+      WHERE
+        title ILIKE $1
+        OR description ILIKE $1
+    `;
+
+    values.push(`%${search.trim()}%`);
+  }
+
+  // Newest events first
+  query += `
+    ORDER BY created_at DESC
+  `;
+
+  const result = await pool.query(query, values);
+
   return result;
 };
+
+
 const getSingleEventIntoDB = async (id: string) => {
+  // Validate event ID
   if (!/^[1-9]\d*$/.test(id)) {
-    throw eventError("invalid id", 400);
+    throw eventError("Invalid event ID", 400);
   }
+
   const result = await pool.query(
     `
-      SELECT * FROM events
-   WHERE id = $1
-      `,
+      SELECT
+        events.id,
+        events.title,
+        events.description,
+        events.category,
+        events.date,
+        events.location,
+        events.total_seats,
+        events.available_seats,
+        events.price,
+        events.organizer_id,
+        users.id AS organizer_user_id,
+        users.name AS organizer_name,
+        users.email AS organizer_email,
+        events.created_at,
+        events.updated_at
+      FROM events
+      INNER JOIN users
+        ON events.organizer_id = users.id
+      WHERE events.id = $1
+    `,
     [id],
   );
 
-  if (!result.rows[0]) {
-    throw eventError("event not found", 404);
+  if (result.rows.length === 0) {
+    throw eventError("Event not found", 404);
   }
 
-  return result;
+  const event = result.rows[0];
+
+  return {
+    id: event.id,
+    title: event.title,
+    description: event.description,
+    category: event.category,
+    date: event.date,
+    location: event.location,
+    total_seats: event.total_seats,
+    available_seats: event.available_seats,
+    price: event.price,
+    organizer_id: event.organizer_id,
+    organizer: {
+      id: event.organizer_user_id,
+      name: event.organizer_name,
+      email: event.organizer_email,
+    },
+    created_at: event.created_at,
+    updated_at: event.updated_at,
+  };
 };
-const updateEventIntoDB = async (payload: IUpdateEvents, id: string) => {
-  if (!/^[1-9]\d*$/.test(id)) throw eventError("invalid id", 400);
-  const { title, description, category, date, location, total_seats, price } =
-    payload;
+
+
+const updateEventIntoDB = async (
+  payload: IUpdateEvents,
+  id: string,
+  organizerId: number,
+) => {
+  if (!/^[1-9]\d*$/.test(id)) {
+    throw eventError("Invalid event ID", 400);
+  }
+
+  // Check whether the event exists
+  const eventResult = await pool.query(
+    `SELECT * FROM events WHERE id = $1`,
+    [id],
+  );
+
+  if (eventResult.rows.length === 0) {
+    throw eventError("Event not found", 404);
+  }
+
+  const event = eventResult.rows[0];
+
+  // Check event ownership
+  if (Number(event.organizer_id) !== organizerId) {
+    throw eventError("You are not authorized to update this event", 403);
+  }
+
+  const {
+    title,
+    description,
+    category,
+    date,
+    location,
+    total_seats,
+    price,
+  } = payload;
+
+  if (Object.keys(payload).length === 0) {
+    throw eventError("At least one field is required", 400);
+  }
+
   const result = await pool.query(
     `
       UPDATE events
-      SET title= COALESCE($1,title),
-      description= COALESCE($2,description),
-      category= COALESCE($3,category),
-      date= COALESCE($4,date),
-      location= COALESCE($5,location),
-      total_seats= COALESCE($6,total_seats),
-      price= COALESCE($7,price)
+      SET
+        title = COALESCE($1, title),
+        description = COALESCE($2, description),
+        category = COALESCE($3, category),
+        date = COALESCE($4, date),
+        location = COALESCE($5, location),
+        total_seats = COALESCE($6, total_seats),
+        price = COALESCE($7, price),
+        updated_at = NOW()
       WHERE id = $8
       RETURNING *
-      `,
-    [title, description, category, date, location, total_seats, price, id],
+    `,
+    [
+      title,
+      description,
+      category,
+      date,
+      location,
+      total_seats,
+      price,
+      id,
+    ],
   );
-  if (!result.rows[0]) throw eventError("event not found", 404);
-  return result;
+
+  return result.rows[0];
 };
-const deleteEventFromDB = async (id: string) => {
-  if (!/^[1-9]\d*$/.test(id)) throw eventError("invalid id", 400);
-  const result = await pool.query(
-    `
-  DELETE FROM events 
-  WHERE id=$1
-  RETURNING *
-  `,
+
+
+const deleteEventFromDB = async (
+  id: string,
+  organizerId: number,
+) => {
+  if (!/^[1-9]\d*$/.test(id)) {
+    throw eventError("Invalid event ID", 400);
+  }
+
+  const eventResult = await pool.query(
+    `SELECT * FROM events WHERE id = $1`,
     [id],
   );
-  if (!result.rows[0]) throw eventError("event not found", 404);
-  return result;
+
+  if (eventResult.rows.length === 0) {
+    throw eventError("Event not found", 404);
+  }
+
+  const event = eventResult.rows[0];
+
+  if (Number(event.organizer_id) !== organizerId) {
+    throw eventError("You are not authorized to delete this event", 403);
+  }
+
+  const bookingResult = await pool.query(
+    `
+      SELECT id
+      FROM bookings
+      WHERE event_id = $1
+      AND status = $2
+      LIMIT 1
+    `,
+    [id, "confirmed"],
+  );
+
+  if (bookingResult.rows.length > 0) {
+    throw eventError(
+      "Cannot delete an event with confirmed bookings",
+      400,
+    );
+  }
+
+  const result = await pool.query(
+    `
+      DELETE FROM events
+      WHERE id = $1
+      RETURNING *
+    `,
+    [id],
+  );
+
+  return result.rows[0];
 };
+
 export const eventService = {
   createEventIntoDB,
   getAllEventIntoDB,
