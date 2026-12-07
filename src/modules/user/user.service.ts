@@ -7,6 +7,14 @@ const createUserIntoDB = async (payload: IUser) => {
   if (!name || !email || !password) {
     throw new Error("Name, email and password are required!");
   }
+
+  if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error("Invalid email format!");
+  }
+
+  if (role !== undefined && role !== "attendee" && role !== "organizer") {
+    throw new Error("Role must be attendee or organizer!");
+  }
   
   if (password.length < 6) {
     throw new Error("Password must be at least 6 characters!");

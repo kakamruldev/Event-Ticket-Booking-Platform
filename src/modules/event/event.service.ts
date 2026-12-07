@@ -71,7 +71,7 @@ const getAllEventIntoDB = async (payload: { search?: string }) => {
 
   const values: string[] = [];
 
-  // Optional search
+ 
   if (search && search.trim()) {
     query += `
       WHERE
@@ -82,7 +82,7 @@ const getAllEventIntoDB = async (payload: { search?: string }) => {
     values.push(`%${search.trim()}%`);
   }
 
-  // Newest events first
+
   query += `
     ORDER BY created_at DESC
   `;
@@ -162,9 +162,14 @@ const updateEventIntoDB = async (
     throw eventError("Invalid event ID", 400);
   }
 
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
   // Check whether the event exists
-  const eventResult = await pool.query(
-    `SELECT * FROM events WHERE id = $1`,
+  const eventResult = await client.query(
+    `SELECT * FROM events WHERE id = $1 FOR UPDATE`,
     [id],
   );
 
@@ -193,7 +198,35 @@ const updateEventIntoDB = async (
     throw eventError("At least one field is required", 400);
   }
 
-  const result = await pool.query(
+  let availableSeats: number | undefined;
+
+  if (total_seats !== undefined) {
+    if (!Number.isInteger(total_seats) || total_seats <= 0) {
+      throw eventError("Total seats must be a positive integer", 400);
+    }
+
+    const soldResult = await client.query(
+      `
+        SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+        FROM bookings
+        WHERE event_id = $1 AND status = 'confirmed'
+      `,
+      [id],
+    );
+
+    const sold = Number(soldResult.rows[0].sold);
+
+    if (total_seats < sold) {
+      throw eventError(
+        "Total seats cannot be lower than tickets already sold",
+        400,
+      );
+    }
+
+    availableSeats = total_seats - sold;
+  }
+
+  const result = await client.query(
     `
       UPDATE events
       SET
@@ -204,8 +237,9 @@ const updateEventIntoDB = async (
         location = COALESCE($5, location),
         total_seats = COALESCE($6, total_seats),
         price = COALESCE($7, price),
+        available_seats = COALESCE($8, available_seats),
         updated_at = NOW()
-      WHERE id = $8
+      WHERE id = $9
       RETURNING *
     `,
     [
@@ -216,11 +250,19 @@ const updateEventIntoDB = async (
       location,
       total_seats,
       price,
+      availableSeats,
       id,
     ],
   );
 
+  await client.query("COMMIT");
   return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 

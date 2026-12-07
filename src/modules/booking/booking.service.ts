@@ -4,17 +4,29 @@ import { IBooking } from "./booking.interface";
 const bookEventTicketsIntoDB = async (payload: IBooking, userId: number) => {
   const { event_id, tickets_booked } = payload;
 
+  if (!Number.isInteger(event_id) || event_id <= 0) {
+    throw Object.assign(new Error("Invalid event ID"), {
+      statusCode: 400,
+    });
+  }
+
   if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
     throw Object.assign(new Error("Invalid ticket count"), {
       statusCode: 400,
     });
   }
 
-  const result = await pool.query(
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+  const result = await client.query(
     `
       SELECT *
       FROM events
       WHERE id = $1
+      FOR UPDATE
     `,
     [event_id],
   );
@@ -47,7 +59,7 @@ const bookEventTicketsIntoDB = async (payload: IBooking, userId: number) => {
 
   const totalPrice = Number(eventDetail.price) * tickets_booked;
 
-  await pool.query(
+  await client.query(
     `
       UPDATE events
       SET
@@ -58,7 +70,7 @@ const bookEventTicketsIntoDB = async (payload: IBooking, userId: number) => {
     [tickets_booked, event_id],
   );
 
-  const bookingResult = await pool.query(
+  const bookingResult = await client.query(
     `
       INSERT INTO bookings (
         event_id,
@@ -73,7 +85,14 @@ const bookEventTicketsIntoDB = async (payload: IBooking, userId: number) => {
     [event_id, userId, tickets_booked, totalPrice, "confirmed"],
   );
 
+  await client.query("COMMIT");
   return bookingResult.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 const getUserBookingsIntoDB = async (userId: number) => {
   const result = await pool.query(
@@ -110,7 +129,12 @@ const cancelBookingIntoDB = async (bookingId: string, userId: number) => {
     });
   }
 
-  const bookingResult = await pool.query(
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+  const bookingResult = await client.query(
     `
       SELECT
         bookings.id,
@@ -126,6 +150,7 @@ const cancelBookingIntoDB = async (bookingId: string, userId: number) => {
       JOIN events
         ON bookings.event_id = events.id
       WHERE bookings.id = $1
+      FOR UPDATE OF bookings, events
     `,
     [id],
   );
@@ -157,7 +182,7 @@ const cancelBookingIntoDB = async (bookingId: string, userId: number) => {
     );
   }
 
-  const updatedBookingResult = await pool.query(
+  const updatedBookingResult = await client.query(
     `
       UPDATE bookings
       SET
@@ -169,7 +194,7 @@ const cancelBookingIntoDB = async (bookingId: string, userId: number) => {
     [id],
   );
 
-  await pool.query(
+  await client.query(
     `
       UPDATE events
       SET
@@ -180,7 +205,14 @@ const cancelBookingIntoDB = async (bookingId: string, userId: number) => {
     [booking.tickets_booked, booking.event_id],
   );
 
+  await client.query("COMMIT");
   return updatedBookingResult.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 export const bookService = {
